@@ -19,24 +19,24 @@ Individual aerosol LR and MEC are taken from the [IFS 49R1](aer_ifs/config/aeros
 ## example
 
 ```
-aer-ifs --date 2024-10-15
+aer-ifs --date 2026-06-01
 ```
 ### LR
 <figure>
   <div float="left">
-    <img src="examples/lr-1064nm-rh30-20241015.png" width="49%">
-    <img src="examples/lr-1064nm-rh80-20241015.png" width="49%">
+    <img src="examples/lr-1064nm-rh30-20260601.png" width="49%">
+    <img src="examples/lr-1064nm-rh80-20260601.png" width="49%">
   </div>
-  <figcaption>IFS LR - 2024-10-15 - 1064 nm</figcaption>
+  <figcaption>IFS LR - 2026-06-01 - 1064 nm</figcaption>
 </figure>
 
 ### MEC
 <figure>
   <div float="left">
-    <img src="examples/mec-1064nm-rh30-20241015.png" width="49%">
-    <img src="examples/mec-1064nm-rh80-20241015.png" width="49%">
+    <img src="examples/mec-1064nm-rh30-20260601.png" width="49%">
+    <img src="examples/mec-1064nm-rh80-20260601.png" width="49%">
   </div>
-  <figcaption>IFS MEC - 2024-10-15 - 1064 nm</figcaption>
+  <figcaption>IFS MEC - 2026-06-01 - 1064 nm</figcaption>
 </figure>
 
 ## get started
