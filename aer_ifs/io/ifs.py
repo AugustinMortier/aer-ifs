@@ -34,9 +34,18 @@ def read_od(datetime: datetime, CFG: dict) -> xr.Dataset:
         "suaod550",
         "aod550",
     ]
+    ds_file = xr.open_dataset(ifs_file)
+    missing = [var for var in vars if var not in ds_file]
+    if missing:
+        raise ValueError(
+            f"{ifs_file} does not contain the speciated AOD variables {missing}. "
+            f"The 00UTC 4vpro file ({final_path(datetime, root, filename00)}) "
+            "is required for this date."
+        )
+
     # daily average and date selection
     ds = (
-        xr.open_dataset(ifs_file)[vars]
+        ds_file[vars]
         .sortby("time")
         .resample(time="D")
         .mean()

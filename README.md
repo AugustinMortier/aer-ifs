@@ -78,6 +78,7 @@ This will create into `output_path` (default: `./data/`):
 
 ## limitations
 - Only **one value per day** is computed at the moment and corresponds to **00:00:00Z**.
+- The speciated AOD (dust, sea salt and nitrate bins) are only available in the 00UTC `4vpro` IFS files. The 12UTC `o-suite` files only provide total dust, sea salt and nitrate AOD, so the computation fails if the `4vpro` file is missing for the requested date.
 - Only **one value per column** is computed at the moment. Only the surface RH is considered for the calculation.
 - The species mass and extinction at $\lambda$ are retrieved from the AOD at 550 nm assuming the selected RH, whereas the model AOD was computed with the model's own RH profile. This is approximate for hydrophilic species.
 - The **desert dust LR** from the IFS configuration file appear unrealistic compared to observations (e.g. ~6.7 sr at 532 nm for bin 2, while dust LR is typically 40-55 sr), likely because they are computed for spherical particles. The non-sphere scaled dust columns only change the MEC (~6%) and not the LR. LR in dust-dominated situations should therefore be used with caution.
