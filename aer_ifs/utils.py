@@ -94,8 +94,8 @@ def compute_lr(
     ds: xr.DataArray, vars: List[str], wavs: List[int], rhs: List[int]
 ) -> xr.DataArray:
 
-    # Create a new DataArray for lr with dimensions 'wav' and 'rh'
-    lr = xr.DataArray(
+    # Per-species extinction and backscatter for each 'wav', 'rh' and 'species'
+    ext = xr.DataArray(
         dims=("wav", "rh", "species", "latitude", "longitude"),
         coords={
             "wav": wavs,
@@ -104,28 +104,26 @@ def compute_lr(
             "latitude": ds["latitude"],
             "longitude": ds["longitude"],
         },
-        attrs={"long_name": "Lidar Ratio", "units": "sr"},
     )
+    bsc = xr.zeros_like(ext)
 
-    for var in vars:
-        ds[f"{var}/aod550"] = ds[var] / ds["aod550"]
+    # Extinction at wav is scaled from the species AOD at 550 nm:
+    # ext_i = tau_i * k_i(wav) / k_i(550), and bsc_i = ext_i / LR_i.
+    # Extinction and backscatter are additive, so LR = sum(ext_i) / sum(bsc_i)
+    for rh in rhs:
+        for var in vars:
+            k550 = ifs_species_mec(var, 550, rh)
+            for wav in wavs:
+                e = ds[var] * ifs_species_mec(var, wav, rh) / k550
+                ext.loc[dict(wav=wav, rh=rh, species=var)] = e
+                bsc.loc[dict(wav=wav, rh=rh, species=var)] = e / ifs_species_lr(
+                    var, wav, rh
+                )
 
-    for wav in wavs:
-        for rh in rhs:
-            for var in vars:
-                lr.loc[dict(wav=wav, rh=rh, species=var)] = ds[
-                    f"{var}/aod550"
-                ] * ifs_species_lr(var, wav, rh)
-
-    # Sum across species to get the total lidar ratio for each wav and rh
-    lr_total = lr.sum(dim="species")
+    lr_total = ext.sum(dim="species") / bsc.sum(dim="species")
 
     # Assign attributes to the total lidar ratio
     lr_total = lr_total.assign_attrs({"long_name": "Total Lidar Ratio", "units": "sr"})
-
-    # Clean up vars
-    for var in vars:
-        ds = ds.drop_vars(f"{var}/aod550")
 
     # Add the computed lr_total to the dataset
     ds["lr"] = lr_total
@@ -155,7 +153,7 @@ def compute_mec(
     ds: xr.DataArray, vars: List[str], wavs: List[int], rhs: List[int]
 ) -> xr.DataArray:
 
-    # Create a new DataArray for mec with dimensions 'wav', 'rh', and 'species'
+    # Per-species extinction (M_i * k_i) for each 'wav', 'rh' and 'species'
     mec = xr.DataArray(
         dims=("wav", "rh", "species", "latitude", "longitude"),
         coords={
@@ -165,30 +163,28 @@ def compute_mec(
             "latitude": ds["latitude"],
             "longitude": ds["longitude"],
         },
-        attrs={"long_name": "Mass Extinction Coefficient", "units": "m2 kg-1"},
     )
 
-    for var in vars:
-        ds[f"{var}/aod550"] = ds[var] / ds["aod550"]
-
-    for wav in wavs:
-        for rh in rhs:
-            for var in vars:
+    # Species column mass is not provided by the model, so it is retrieved
+    # from the species AOD at 550 nm: M_i = tau_i / k_i(550).
+    # The total MEC is then mass-weighted: sum(M_i * k_i(wav)) / sum(M_i)
+    mass = xr.zeros_like(mec)
+    for rh in rhs:
+        for var in vars:
+            m = ds[var] / ifs_species_mec(var, 550, rh)
+            for wav in wavs:
+                mass.loc[dict(wav=wav, rh=rh, species=var)] = m
                 mec.loc[dict(wav=wav, rh=rh, species=var)] = (
-                    ds[f"{var}/aod550"] * ifs_species_mec(var, wav, rh) * 1e-3
+                    m * ifs_species_mec(var, wav, rh)
                 )
 
-    # Sum across species to get the total MEC for each wav and rh
-    mec_total = mec.sum(dim="species")
+    # Total MEC for each wav and rh, converted from m2 kg-1 to m2 g-1
+    mec_total = mec.sum(dim="species") / mass.sum(dim="species") * 1e-3
 
     # Assign attributes to the total MEC
     mec_total = mec_total.assign_attrs(
         {"long_name": "Total Mass Extinction Coefficient", "units": "m2 g-1"}
     )
-
-    # Clean up vars
-    for var in vars:
-        ds = ds.drop_vars(f"{var}/aod550")
 
     # Add the computed mec_total to the dataset
     ds["mec"] = mec_total
